@@ -1,0 +1,256 @@
+# 关键数据速查
+
+> 生成时间：2026-12-10
+> 本文件是 LDY-AN00 完整方案的"案头速查"，不用翻教程就能看关键数字。
+
+---
+
+## 一、设备身份
+
+| 项目 | 值 |
+| --- | --- |
+| 机型 | **HONOR Magic8 Pro Air** |
+| 型号 | `LDY-AN00` |
+| 设备名 | `HNLDY-M` |
+| 产品名 | `LDY-AN00` |
+| SoC | MediaTek `MT6993`（`k6993v1_64`） |
+| 序列号 | `<SERIAL-REDACTED>` |
+| 固件 | `11.0.0.125(C00E125R103P1)` |
+| 版本号 | `11DLDLD125C00E125` |
+| Android | 17（SDK 37） |
+| 内核 | `6.12.81-android16-6-g890797cbdad4-abogki586174351-4k` |
+| 安全补丁 | `2026-11-01` |
+| 指纹 | `HONOR/LDY-AN00/HNLDY-M:17/HONORLDY-AN00/11DLDLD125C00E125:user/release-keys` |
+
+---
+
+## 二、关键分区哈希
+
+### 原厂（未改动状态）
+
+| 分区 | SHA256 | 大小 |
+| --- | --- | --- |
+| `lk`（A/B 相同） | `f06acdc0252482faa5c28289697b48bf9b4f353a9bf45d82c28346db4c215cd7` | 16 MiB |
+| `init_boot`（A/B 相同） | `0ff6daaaf18c0567d0ce88bf1c2ec7bfc532f63ed73d5bf3e3629f56c14269cb` | 8 MiB |
+| `boot`（A/B 相同） | `6d6b5abe1d6be7944d2b1c39a6846817bc371362a65939dc393e4fce85ffd733` | 64 MiB |
+| `vbmeta`（A/B 相同） | `114f19d03ae4e35ab5eb721bf65c6fd3eb9e58b66ae9794c0620721e8c91fd5d` | 1 MiB |
+| `misc` | `34bb2db2c292ea6d4f8baf39e08efa255a3aa72131d3ef4e7f5a660501b70f1d` | 2 MiB |
+| `seccfg` | `1142bb8ca8cfa165215a60b9f6a4c915ba07e65099f6ac5c077a3ef7ec8979d5` | 8 MiB |
+| `oeminfo` | `54c5e4b2c85c895aae2a60a96bd79b9d55bb3c2a7038870b0e541fb6f7b12bd7` | 96 MiB |
+| `bootfail_info` | `1d073efb44fdcb24ebbb65134209886c7bf3e1d2c100404f82e61559be6c8703` | 8 MiB |
+
+### 修改后（解锁 / root 状态）
+
+| 分区 | SHA256 | 说明 |
+| --- | --- | --- |
+| `lk_b`（解锁补丁） | `096ad55181560e049544c41341fde0d095001a34f6c40fef3afaa3d496150ab6` | 本方案产物 |
+| `init_boot_b`（KSU 补丁） | `444ceb68a33bf17fa546e08672275e624510e901bf28257b4544065b675c856d` | 本方案产物 |
+
+---
+
+## 三、BCAB 选槽记录（misc @ offset 0x800，32 字节）
+
+### A 槽（原厂 / 回锁后）
+
+```text
+5f61000042434142010200009f009e00000000000000000000000000e90e02c5
+```
+
+```text
+suffix = "_a"    magic = "BCAB"    ver=1  nb_slot=2
+slotA  = priority 15, tries 1, successful 1
+slotB  = priority 14, tries 1, successful 1
+CRC32  = 0xe90e02c5
+```
+
+**base64**：`X2EAAEJDQUIBAgAAnwCeAAAAAAAAAAAAAAAAAOkOAsU=`
+
+### B 槽（解锁后）
+
+```text
+5f62000042434142010200009e009f00000000000000000000000000cd53f145
+```
+
+```text
+suffix = "_b"    magic = "BCAB"    ver=1  nb_slot=2
+slotA  = priority 14, tries 1, successful 1
+slotB  = priority 15, tries 15, successful 0
+CRC32  = 0xcd53f145
+```
+
+**base64**：`X2IAAEJDQUIBAgAAngCfAAAAAAAAAAAAAAAAAM1T8UU=`
+
+### 解析方法
+
+```bash
+# 读
+dd if=/dev/block/by-name/misc bs=1 skip=2048 count=32 2>/dev/null | od -An -tx1 | tr -d ' \n'
+
+# 写（写完必须 flushbufs，否则读到页缓存旧值）
+dd if=bcab_x.bin of=/dev/block/by-name/misc bs=1 seek=2048 conv=notrunc
+sync; blockdev --flushbufs /dev/block/by-name/misc; sync
+```
+
+---
+
+## 四、LK 补丁点（0x156A4 / 0x156D8）
+
+**这两个偏移是「分区文件偏移」，不是容器内偏移。**
+
+| 文件偏移 | 原字节 | 补丁后 | 含义 |
+| --- | --- | --- | --- |
+| `0x156A4` | `b8ffff97` | `20008052` | `bl 0x15584` → `mov w0,#1`（fastboot 门） |
+| `0x156D8` | `600e01b9` | `7f0e01b9` | `str w0,[x19,#0x10c]` → `str wzr,[x19,#0x10c]`（状态位） |
+
+**LK 容器结构（4 组件 / 8 证书）：**
+
+| 组件 | 大小 | 起始偏移 |
+| --- | --- | --- |
+| `lk` | 3,084,504 | `0x000000` |
+| `bl2_ext` | 2,139,152 | `0x2F21E0` |
+| `aee` | 2,067,064 | `0x4FD6F0` |
+| `lk_main_dtb` | 670,329 | `0x6F7270` |
+
+**容器 magic**：`0x58881688`，头部 512 字节，组件数据后按 16 字节对齐。
+
+---
+
+## 五、KernelSU 材料（永久 root）
+
+### 关键：模块必须匹配本机 vermagic
+
+| 模块 | vermagic | 结果 |
+| --- | --- | --- |
+| `sukisu-template-125.ko` | `6.18.21-android17-5-…` | ❌ **内核静默拒绝** |
+| **`AAP-125.ko`** | **`6.12.81-android16-6-g890797cbdad4-…`** | ✅ **精确匹配** |
+
+**为什么用 AAP-125.ko**：AAP 是荣耀 WIN（AAP-AN00）的代号，与 LDY-AN00 **共用同一个内核 build** `6.12.81-android16-6-g890797cbdad4`。
+
+### 打补丁命令
+
+```bash
+mkdir -p /data/local/tmp/out2
+cd /data/local/tmp
+./ksud boot-patch \
+  -b /data/local/tmp/init_boot_stock.img \
+  -m /data/local/tmp/AAP-125.ko \
+  -o /data/local/tmp/out2 \
+  --partition init_boot
+# 输出应为 444ceb68a33bf17fa546e08672275e624510e901bf28257b4544065b675c856d
+```
+
+### 写入命令
+
+```bash
+su -c 'dd if=/data/local/tmp/out2/kernelsu_patched_*.img of=/dev/block/by-name/init_boot_b bs=1048576'
+su -c 'sync; blockdev --flushbufs /dev/block/by-name/init_boot_b; sync'
+```
+
+---
+
+## 六、验证命令速查
+
+### 解锁是否生效
+
+```bash
+adb shell getprop ro.boot.slot_suffix          # _b
+adb shell getprop ro.boot.flash.locked         # 0
+adb shell getprop ro.boot.verifiedbootstate    # orange
+adb shell getprop ro.boot.vbmeta.device_state  # unlocked
+```
+
+### root 是否生效
+
+```bash
+# ⚠️ 必须先在 SukiSU 里打开 adb_root，否则 shell 是 u:r:shell:s0 拿不到 su
+adb shell "cat /proc/self/attr/current"   # 应为 u:r:ksu:s0
+adb shell "su -c id"                      # 应为 uid=0(root)
+adb shell "cat /proc/modules | grep kernelsu"   # 应有 Live
+```
+
+### 永久性判据（关键）
+
+```bash
+# 1. 这个 boot 里没有临时提权进程
+adb shell "ps -A -o PID,NAME | grep -iE 'honeclick|exp125'"
+# 应为空
+
+# 2. ksud 由 init 拉起（PPID=1，时间戳是开机时刻）
+adb shell "ps -A -o PID,PPID,STIME,NAME | grep ksud"
+# 应显示 PPID=1
+
+# 3. kernelsu 模块在
+adb shell "cat /proc/modules | grep kernelsu"
+```
+
+### 回锁是否生效
+
+```bash
+adb shell getprop ro.boot.slot_suffix          # _a
+adb shell getprop ro.boot.flash.locked         # 1
+adb shell getprop ro.boot.verifiedbootstate    # green
+adb shell getprop ro.boot.vbmeta.device_state  # locked
+adb shell "su -c id"                           # su: inaccessible（不可用）
+adb shell getprop sys.boot_completed           # 1
+```
+
+---
+
+## 七、常见问题与解法
+
+| 症状 | 原因 | 解法 |
+| --- | --- | --- |
+| `su: inaccessible` | shell 上下文是 `u:r:shell:s0` | SukiSU 里打开 `adb_root` |
+| `ksud feature set` 报 `Operation not permitted` | 同上 | 同上 |
+| `ksud boot-patch` 报 `write out new boot failed` | `-o` 目录不存在 | `mkdir -p` 先建目录 |
+| misc 写完读到旧值 | 页缓存 | `blockdev --flushbufs` |
+| 刷 KSU 后重启无 root | 模块 vermagic 不匹配 | 换匹配内核 build 的 .ko |
+| 回锁后读不到分区 | 普通 shell 无块设备权限 | 正常现象，证明 root 已移除 |
+
+---
+
+## 八、SukiSU 功能开关（829 ADB 开启后可用）
+
+```bash
+/data/adb/ksud feature list        # 查看
+/data/adb/ksud feature set <名> 1   # 开启
+```
+
+| Feature | 作用 |
+| --- | --- |
+| `su_compat` | 传统 `su` 命令支持 |
+| `adb_root` | **adb shell 直接 root（关键）** |
+| `mount_hide` | 隐藏模块挂载痕迹 |
+| `selinux_hide` | 伪造 SELinux 状态 |
+| `avc_spoof` | 隐藏 AVC 拒绝日志 |
+| `kernel_umount` | 自动卸载多余模块 |
+
+**配置持久化**：`/data/adb/ksu/.feature_config`
+
+---
+
+## 九、风险速查
+
+| 操作 | 不可逆性 |
+| --- | --- |
+| **刷 `lk_b` + 切槽重启** | ⚠️ 首次解锁的关键风险点 |
+| **刷 `lk_a`** | ⚠️ 失去原厂 A 槽 |
+| **`fastboot oem lock`** | ❌ **绝对禁止**（会无法启动） |
+| **回锁（刷回原厂 LK）** | ⚠️ fastboot 关闭，想再解锁要重走全流程 |
+| **官方 OTA** | ⚠️ 会覆盖 LK/init_boot，丢失解锁+root |
+
+---
+
+## 十、文件位置速查
+
+```text
+桌面 \ LDY-AN00-完整方案-20261210\
+├── 01_解锁BL\          教程 + 工具 + lk-patched-125.img
+├── 02_永久root\        教程 + KSU 材料 + init_boot-KSU.img
+├── 03_回锁\            教程 + 记录 + 必需镜像（4 个）
+├── 04_原厂完整备份\     12 分区 + 13 个 vbmeta
+└── 05_校验\            SHA256SUMS + 本文件
+```
+
+**原始工作区**：`D:\AI项目\移动设备\honor-ldy-an00\`
+**原厂备份原始位置**：`D:\AI项目\移动设备\honor-ldy-an00\backup-125\`
