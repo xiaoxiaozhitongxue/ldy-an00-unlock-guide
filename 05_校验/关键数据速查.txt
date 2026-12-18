@@ -252,5 +252,4 @@ adb shell getprop sys.boot_completed           # 1
 └── 05_校验\            SHA256SUMS + 本文件
 ```
 
-**原始工作区**：`D:\AI项目\移动设备\honor-ldy-an00\`
-**原厂备份原始位置**：`D:\AI项目\移动设备\honor-ldy-an00\backup-125\`
+**说明**：上面"文件位置速查"描述的是桌面完整包 `LDY-AN00-完整方案-20261210.zip` 的目录结构。本 GitHub 仓库只含文档，镜像与备份请从该完整包取用。
