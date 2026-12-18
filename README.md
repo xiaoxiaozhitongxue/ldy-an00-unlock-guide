@@ -53,7 +53,7 @@ adb shell uname -r                      # 必须 6.12.81-...-g890797cbdad4-...
 ```text
 README.md
 01_解锁BL\
-  └── 教程-1-解锁BL-125版.md       解锁 BL 完整教程（临时 root → 打补丁 → 切槽 → 刷 A 槽）
+  └── 教程-1-解锁BL-125版.md       解锁 BL 完整教程（临时 root → 打补丁 → 切槽，只在 B 槽）
 02_永久root\
   └── 教程-永久root方法.md         KSU 安装完整方法 + 踩坑记录
 03_回锁\
@@ -79,8 +79,8 @@ README.md
 ```text
 原厂 → 临时root(HOneClick) → 导出 lk_a/lk_b/misc
      → 打LK补丁(lkb.py，2处指令 + cert2 override) → 写B槽(dd lk_b)
-     → 改BCAB切槽 → 重启验证(门应打开) → 刷A槽(fastboot flash lk_a)
-     → 永久root(ksud boot-patch + AAP-125.ko) → 回锁(刷回原厂 lk_b + init_boot_b + BCAB)
+     → 改BCAB切槽 → 重启验证(门应打开)【A槽保持原厂，不刷】
+     → 永久root(ksud boot-patch + AAP-125.ko) → 回锁(刷回原厂 init_boot_b + lk_b + BCAB)
 ```
 
 ---
