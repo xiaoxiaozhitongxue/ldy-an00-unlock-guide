@@ -252,7 +252,7 @@ su -c 'dd if=/data/local/tmp/init_boot_b.bin of=/dev/block/by-name/init_boot_b b
 ### 场景 C：完全回原厂
 
 ```bash
-# 原厂镜像在 D:\AI项目\移动设备\honor-ldy-an00\backup-125\
+# 原厂镜像在 <工作区>\honor-ldy-an00\backup-125\
 su -c 'dd if=/data/local/tmp/init_boot_b.bin of=/dev/block/by-name/init_boot_b bs=1048576'
 su -c 'dd if=/data/local/tmp/lk_b.bin of=/dev/block/by-name/lk_b bs=1048576'
 su -c 'dd if=/data/local/tmp/bcab_a.bin of=/dev/block/by-name/misc bs=1 seek=2048 conv=notrunc'
@@ -264,7 +264,7 @@ su -c 'sync; blockdev --flushbufs /dev/block/by-name/misc; sync'
 
 ## 8. 备份清单（唯一的物理退路）
 
-**位置：** `D:\AI项目\移动设备\honor-ldy-an00\backup-125\`
+**位置：** `<工作区>\honor-ldy-an00\backup-125\`
 
 | 文件 | 大小 | 哈希（前 32 位） |
 | --- | --- | --- |
@@ -289,7 +289,7 @@ su -c 'sync; blockdev --flushbufs /dev/block/by-name/misc; sync'
 ## 9. 工具与材料位置
 
 ```text
-D:\AI项目\移动设备\
+<工作区>\
 ├── honor-ldy-an00\
 │   ├── backup-125\              ★ 原厂分区备份（12 个 + vbmeta 目录）
 │   ├── build-125\
